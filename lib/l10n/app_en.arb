@@ -20315,5 +20315,60 @@
   "subtitleSyncStillRunning": "The server is still syncing. The new timing shows the next time the subtitles load.",
   "@subtitleSyncStillRunning": {
     "description": "Silo subtitle sync: Moonfin stopped following a job that was still running"
+  },
+  "leavingSoon": "Leaving Soon",
+  "@leavingSoon": {
+    "description": "Home row and section name: titles about to be removed from the library"
+  },
+  "leavingSoonRowDescription": "Show a row of titles that are about to be removed from the library.",
+  "@leavingSoonRowDescription": {
+    "description": "Explains the Leaving Soon Home row"
+  },
+  "leavingSoonBadge": "{count, plural, =0{Today} =1{1 day} other{{count} days}}",
+  "@leavingSoonBadge": {
+    "description": "Card badge: days left before a title is removed",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leavingSoonIn": "{count, plural, =0{Leaving today} =1{Leaving in 1 day} other{Leaving in {count} days}}",
+  "@leavingSoonIn": {
+    "description": "Details screen label: days left before a title is removed",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leavingSoonKept": "This title will be kept for now",
+  "@leavingSoonKept": {
+    "description": "Message after keeping a title that was about to be removed"
+  },
+  "leavingSoonActionFailed": "That didn't go through. Try again.",
+  "@leavingSoonActionFailed": {
+    "description": "Message when keeping a leaving title or requesting its deletion fails"
+  },
+  "requestDeletion": "Request deletion",
+  "@requestDeletion": {
+    "description": "Button that asks for a title to be removed from the library"
+  },
+  "requestDeletionMessage": "Ask for \"{title}\" to be removed from the library?",
+  "@requestDeletionMessage": {
+    "description": "Body of the request deletion dialog",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "requestDeletionReason": "Reason (optional)",
+  "@requestDeletionReason": {
+    "description": "Hint of the reason field in the request deletion dialog"
+  },
+  "requestDeletionSent": "Deletion requested",
+  "@requestDeletionSent": {
+    "description": "Message after a deletion request is sent"
   }
 }

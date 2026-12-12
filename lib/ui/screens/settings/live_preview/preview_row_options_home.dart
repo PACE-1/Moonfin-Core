@@ -130,6 +130,7 @@ const _homeRowsKeys = {
   'pref_display_rewatch_row',
   'pref_display_since_you_watched_rows',
   'seasonal_row_enabled',
+  'leaving_soon_row_enabled',
   'pref_hide_home_watch_progress',
   'pref_hide_home_unwatched_count',
   'pref_watched_indicator_behavior',

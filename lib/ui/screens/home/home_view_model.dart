@@ -21,6 +21,7 @@ import '../../../data/utils/latest_media_row_normalizer.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/home_row_cache_store.dart';
 import '../../../data/services/ios_widget_service.dart';
+import '../../../data/services/leaving_soon.dart';
 import '../../../data/services/row_data_source.dart';
 import '../../../data/services/topshelf_service.dart';
 import '../../../data/services/tv_channels_service.dart';
@@ -275,7 +276,8 @@ class HomeViewModel extends ChangeNotifier {
       HomeSectionType.audioPlaylists ||
       HomeSectionType.radarrCalendar ||
       HomeSectionType.sonarrCalendar ||
-      HomeSectionType.seasonal =>
+      HomeSectionType.seasonal ||
+      HomeSectionType.leavingSoon =>
         false,
       final t
           when _isSeerrSectionType(t) ||
@@ -1028,6 +1030,8 @@ class HomeViewModel extends ChangeNotifier {
         return row.id == 'sonarr_calendar';
       case HomeSectionType.seasonal:
         return row.id == 'seasonal';
+      case HomeSectionType.leavingSoon:
+        return row.id == leavingSoonRowId;
       case HomeSectionType.mediaBar:
       case HomeSectionType.recentlyReleased:
         return row.rowType == HomeRowType.recentlyReleased;
@@ -1069,8 +1073,9 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   /// Lightweight refresh for returning to home from a pushed route. Viewing or
-  /// playing an item changes the resume and next-up rows, and time spent away
-  /// moves On Now along, so this refetches just those and updates them in
+  /// playing an item changes the resume and next-up rows, time spent away
+  /// moves On Now along, and a Keep elsewhere changes Leaving Soon, so this
+  /// refetches just those and updates them in
   /// place, leaving every other row (and its pagination, scroll, and focus
   /// state) untouched. A full [refresh] still runs on the Home button,
   /// pull-to-refresh, cold start, and periodic refresh.
@@ -1080,7 +1085,30 @@ class HomeViewModel extends ChangeNotifier {
     while (_isLoading) {
       await _loadDone;
     }
-    await Future.wait([_refreshResumeRows(), _refreshOnNowRows()]);
+    await Future.wait([
+      _refreshResumeRows(),
+      _refreshOnNowRows(),
+      _refreshLeavingSoonRow(),
+    ]);
+  }
+
+  /// Reloads the Leaving Soon row, since a title leaves or is kept from other
+  /// devices and the web page too. A failed read keeps the row as it was.
+  Future<void> _refreshLeavingSoonRow() async {
+    if (!_prefs.activeHomeSections.contains(HomeSectionType.leavingSoon)) return;
+    if (!GetIt.instance<PluginSyncService>().leavingSoonSupported) return;
+    // An emptied row has nothing to refresh in place, so it loads again as a
+    // new section once there are titles.
+    if (_emptySectionIds.contains(leavingSoonRowId) &&
+        !_rows.any((r) => r.id == leavingSoonRowId)) {
+      await load(preserveExisting: true, newSectionsOnly: true);
+      return;
+    }
+    await _refreshRowInPlace(
+      leavingSoonRowId,
+      () => _fetchLeavingSoonRow(currentAppLocalizations()),
+      (items) => items,
+    );
   }
 
   /// Refetches the programs airing now for the On Now rows: the standalone
@@ -1552,6 +1580,8 @@ class HomeViewModel extends ChangeNotifier {
         return const {'sonarrCalendar'};
       case HomeSectionType.seasonal:
         return const {'seasonal'};
+      case HomeSectionType.leavingSoon:
+        return const {'leavingSoon'};
       case HomeSectionType.sinceYouWatched1:
         return const {'sinceYouWatched1'};
       case HomeSectionType.sinceYouWatched2:
@@ -1990,6 +2020,8 @@ class HomeViewModel extends ChangeNotifier {
         return _loadRecentlyReleasedRow();
       case HomeSectionType.seasonal:
         return _loadSeasonalRow(l10n, forceRefresh: forceRefresh);
+      case HomeSectionType.leavingSoon:
+        return _fetchLeavingSoonRow(l10n).then((row) => [row]);
       case HomeSectionType.sinceYouWatched1:
       case HomeSectionType.sinceYouWatched2:
       case HomeSectionType.sinceYouWatched3:
@@ -2560,6 +2592,13 @@ class HomeViewModel extends ChangeNotifier {
         return HomeRow(
           id: 'seasonal',
           title: l10n.seasonalRow,
+          rowType: HomeRowType.pluginDynamic,
+          isLoading: true,
+        );
+      case HomeSectionType.leavingSoon:
+        return HomeRow(
+          id: leavingSoonRowId,
+          title: l10n.leavingSoon,
           rowType: HomeRowType.pluginDynamic,
           isLoading: true,
         );
@@ -3892,6 +3931,48 @@ class HomeViewModel extends ChangeNotifier {
 
     if (owned.isEmpty && suggestions.isEmpty) return null;
     return SeasonalRowData(holiday: holiday, owned: owned, suggestions: suggestions);
+  }
+
+  /// The row, empty when no title is leaving. Throws when Moonbase can't be
+  /// read, which isn't the same as nothing leaving.
+  Future<HomeRow> _fetchLeavingSoonRow(AppLocalizations l10n) async {
+    final body = await GetIt.instance<PluginSyncService>().fetchLeavingSoonRow(
+      _client,
+    );
+    if (body == null) throw StateError('Moonbase did not answer');
+    return HomeRow(
+      id: leavingSoonRowId,
+      title: l10n.leavingSoon,
+      rowType: HomeRowType.pluginDynamic,
+      items: withoutBlockedItems(
+        _mapLeavingSoonResponse(body, serverId: _serverId),
+      ),
+    );
+  }
+
+  /// The cards of a Leaving Soon answer, in the server's order, each carrying
+  /// its date as `LeavingAt` for the badge.
+  static List<AggregatedItem> _mapLeavingSoonResponse(
+    Map<String, dynamic> body, {
+    required String serverId,
+  }) {
+    if (body['success'] == false) return const [];
+    // Servers write GUIDs with and without dashes.
+    String key(Object? id) => '$id'.replaceAll('-', '').toLowerCase();
+    final leavingAt = <String, Object?>{
+      for (final entry
+          in (body['schedule'] as List? ?? const []).whereType<Map>())
+        key(entry['itemId']): entry['leavingAt'],
+    };
+    final items = <AggregatedItem>[];
+    for (final raw in (body['items'] as List? ?? const []).whereType<Map>()) {
+      final data = Map<String, dynamic>.from(raw);
+      final id = data['Id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      data['LeavingAt'] = leavingAt[key(id)];
+      items.add(AggregatedItem(id: id, serverId: serverId, rawData: data));
+    }
+    return items;
   }
 
   int? _extractYear(String? dateString) {

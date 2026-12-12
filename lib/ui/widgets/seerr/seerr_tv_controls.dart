@@ -200,6 +200,7 @@ class SeerrDialogButton extends StatelessWidget {
   final IconData? icon;
   final Color? foreground;
   final FocusNode? focusNode;
+  final bool autofocus;
 
   const SeerrDialogButton({
     super.key,
@@ -212,6 +213,7 @@ class SeerrDialogButton extends StatelessWidget {
     this.icon,
     this.foreground,
     this.focusNode,
+    this.autofocus = false,
   });
 
   @override
@@ -225,6 +227,7 @@ class SeerrDialogButton extends StatelessWidget {
         : foreground ?? Colors.white;
     return FocusableWrapper(
       focusNode: focusNode,
+      autofocus: autofocus,
       onSelect: onPressed,
       borderRadius: 10,
       disableScale: true,

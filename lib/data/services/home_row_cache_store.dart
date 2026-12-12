@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../util/platform_detection.dart';
 import '../models/aggregated_item.dart';
 import '../models/home_row.dart';
+import 'leaving_soon.dart';
 
 /// Persists the home rows to a single JSON file so a cold start can paint
 /// cached content immediately, then revalidate in the background.
@@ -73,7 +74,12 @@ class HomeRowCacheStore {
   Future<void> write(String cacheKey, List<HomeRow> rows) {
     final serializable = rows
         .where(
-          (r) => !r.isLoading && r.items.isNotEmpty && !isTimeBound(r.rowType),
+          (r) =>
+              !r.isLoading &&
+              r.items.isNotEmpty &&
+              !isTimeBound(r.rowType) &&
+              // A title kept since the save would come back with it.
+              r.id != leavingSoonRowId,
         )
         .map(_rowToJson)
         .toList(growable: false);

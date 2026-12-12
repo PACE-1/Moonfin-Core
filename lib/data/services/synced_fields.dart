@@ -211,6 +211,7 @@ final List<SyncedField> syncedFields = <SyncedField>[
   SyncedField('seasonalRowCountry', UserPreferences.seasonalRowCountry, SyncCodec.text, normalize: UserPreferences.parseSeasonalRowCountry),
   SyncedField('seasonalRowHiddenHolidays', UserPreferences.seasonalRowHiddenHolidays, SyncCodec.csvList),
   SyncedField('seasonalRowAllYear', UserPreferences.seasonalRowAllYear, SyncCodec.boolean),
+  SyncedField('leavingSoonRowEnabled', UserPreferences.leavingSoonRowEnabled, SyncCodec.boolean),
   SyncedField('mediaBarItemCount', UserPreferences.mediaBarItemCount, SyncCodec.textAsInt, fallbackInt: 10),
   SyncedField('mediaBarSourceType', UserPreferences.mediaBarSourceType, SyncCodec.text, normalize: UserPreferences.normalizeMediaBarSourceType),
   SyncedField('mediaBarSortOrder', UserPreferences.mediaBarSortOrder, SyncCodec.text, normalize: UserPreferences.normalizeMediaBarSortOrder),

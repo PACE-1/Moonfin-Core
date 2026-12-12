@@ -1482,6 +1482,59 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
   }
 
+  /// Runs a Keep or a deletion request and answers with a snackbar. [act] is
+  /// null when there was nothing to do or the viewer backed out.
+  Future<void> _runLeavingSoon(
+    Future<bool?> Function() act,
+    String ok,
+    String fail,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final pressed = FocusManager.instance.primaryFocus;
+    final done = await act();
+    if (done == null || !mounted) return;
+    if (done) _returnFocusToPlay(pressed);
+    messenger.showSnackBar(SnackBar(content: Text(done ? ok : fail)));
+  }
+
+  /// A button that has done its job leaves the row, which would take the
+  /// remote's focus with it.
+  void _returnFocusToPlay(FocusNode? pressed) {
+    if (PlatformDetection.useMobileUi) return;
+    if (!identical(FocusManager.instance.primaryFocus, pressed)) return;
+    _tvPlayFocusNode.requestFocus();
+  }
+
+  /// [row] with "Leaving in N days" under it while the title is leaving, and
+  /// untouched otherwise.
+  Widget _withLeavingSoonLabel(
+    Widget row,
+    AppLocalizations l10n, {
+    required bool alignStart,
+  }) {
+    final leavingAt = viewModel.leavingSoon?.leavingAt;
+    if (leavingAt == null) return row;
+    final days = leavingSoonDaysLeft(leavingAt);
+    final color = days <= leavingSoonUrgentDays
+        ? AppColorScheme.statusError
+        : AppColorScheme.onSurface.withValues(alpha: 0.75);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: alignStart
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        row,
+        const SizedBox(height: 12),
+        Text(
+          l10n.leavingSoonIn(days),
+          style: TextStyle(color: color, fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+
+
   @override
   void didUpdateWidget(covariant DetailActionButtons oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -1581,6 +1634,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         button.icon == Icons.favorite ||
         button.icon == Icons.playlist_add ||
         button.icon == Icons.delete_outline ||
+        button.icon == DetailButton.requestDeletion.icon ||
         button.icon == Icons.movie_outlined;
   }
 
@@ -1589,6 +1643,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         button.icon == Icons.check_circle_outline ||
         button.icon == Icons.favorite ||
         button.icon == Icons.playlist_add ||
+        button.icon == DetailButton.requestDeletion.icon ||
         button.icon == Icons.settings;
   }
 
@@ -1598,6 +1653,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         button.icon == Icons.favorite ||
         button.icon == Icons.playlist_add ||
         button.icon == Icons.settings ||
+        button.icon == DetailButton.requestDeletion.icon ||
         button.icon == Icons.movie_outlined;
   }
 
@@ -2248,6 +2304,34 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           onPressed: () =>
               showSeerrManageRequestsSheet(context: context, vm: seerr),
         ),
+      if (viewModel.leavingSoon?.canKeep == true &&
+          shows(DetailButton.leavingSoonKeep))
+        DetailButton.leavingSoonKeep: _DetailActionButton(
+          label: l10n.keep,
+          icon: DetailButton.leavingSoonKeep.icon,
+          onPressed: () => _runLeavingSoon(
+            viewModel.keepLeavingSoon,
+            l10n.leavingSoonKept,
+            l10n.leavingSoonActionFailed,
+          ),
+        ),
+      if (viewModel.leavingSoon?.canRequestDelete == true &&
+          shows(DetailButton.requestDeletion))
+        DetailButton.requestDeletion: _DetailActionButton(
+          label: l10n.requestDeletion,
+          icon: DetailButton.requestDeletion.icon,
+          onPressed: () => _runLeavingSoon(
+            () async {
+              final reason = await showRequestDeletionDialog(
+                context,
+                title: item.name,
+              );
+              return reason == null ? null : viewModel.requestDeletion(reason);
+            },
+            l10n.requestDeletionSent,
+            l10n.leavingSoonActionFailed,
+          ),
+        ),
       if (incompleteRecordingFor(item.id) != null &&
           shows(DetailButton.keepAsComplete))
         DetailButton.keepAsComplete: _DetailActionButton(
@@ -2566,7 +2650,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       return Focus(
         canRequestFocus: false,
         skipTraversal: true,
-        child: withDownloads,
+        child: _withLeavingSoonLabel(withDownloads, l10n, alignStart: true),
       );
     }
 
@@ -3127,7 +3211,14 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           );
         });
       },
-      child: withDownloads,
+      child: _withLeavingSoonLabel(
+        withDownloads,
+        l10n,
+        alignStart:
+            widget.modernStyle &&
+            !widget.centerRow &&
+            !(widget.marqueeStyle && compact),
+      ),
     );
   }
 

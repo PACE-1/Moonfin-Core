@@ -1251,6 +1251,15 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         l10n.imageTypePerRow,
       ],
     ),
+    if (GetIt.instance<PluginSyncService>()
+            .externalRowAvailable(HomeSectionType.leavingSoon) ==
+        true)
+      homeSections.leaf(
+        'leaving_soon_row_enabled',
+        l10n.leavingSoon,
+        subtitle: l10n.leavingSoonRowDescription,
+        keywords: ['expiring', 'removal', 'delete', 'keep'],
+      ),
     rowToggles.screen(keywords: [
       'audio rows',
       'collections',

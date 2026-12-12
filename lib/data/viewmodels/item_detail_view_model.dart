@@ -16,6 +16,7 @@ import '../models/aggregated_item.dart';
 import '../models/lyrics.dart';
 import '../models/tmdb_item_ref.dart';
 import '../services/blocked_content_gate.dart';
+import '../services/leaving_soon.dart';
 import '../services/row_data_source.dart';
 import '../services/series_track_sync.dart';
 import '../repositories/item_mutation_repository.dart';
@@ -813,6 +814,74 @@ class ItemDetailViewModel extends ChangeNotifier {
   UpcomingEpisodeInfo? _upcomingEpisode;
   UpcomingEpisodeInfo? get upcomingEpisode => _upcomingEpisode;
 
+  /// Whether this title is about to be removed and what this user may do about
+  /// it, null until Moonbase answers.
+  LeavingSoonStatus? _leavingSoon;
+  LeavingSoonStatus? get leavingSoon => _leavingSoon;
+  bool _leavingSoonActionInFlight = false;
+
+  static const _leavingSoonTypes = {'Movie', 'Series', 'Season', 'Episode'};
+
+  Future<void> _loadLeavingSoon() async {
+    final item = _item;
+    if (item == null || !_leavingSoonTypes.contains(item.type)) return;
+    try {
+      final sync = GetIt.instance<PluginSyncService>();
+      if (!sync.leavingSoonSupported) return;
+      // The flag came from the active server's ping, so only ask that one.
+      if (GetIt.instance.isRegistered<MediaServerClient>() &&
+          GetIt.instance<MediaServerClient>().baseUrl != _client.baseUrl) {
+        return;
+      }
+      final status = await sync.fetchLeavingSoonItem(_client, item.id);
+      if (_isDisposed || status == null) return;
+      _leavingSoon = status;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Keeps this title. Null when there's nothing to keep or a request is
+  /// already out.
+  Future<bool?> keepLeavingSoon() => _runLeavingSoonAction(
+    (sync, id) => sync.keepLeavingSoonItem(_client, id),
+    (status) =>
+        LeavingSoonStatus(canRequestDelete: status.canRequestDelete),
+  );
+
+  /// Asks for this title to be removed, which then isn't offered again.
+  Future<bool?> requestDeletion(String reason) =>
+      _runLeavingSoonAction(
+        (sync, id) =>
+            sync.requestLeavingSoonDeletion(_client, id, reason: reason),
+        (status) => LeavingSoonStatus(
+          leaving: status.leaving,
+          leavingAt: status.leavingAt,
+          canKeep: status.canKeep,
+        ),
+      );
+
+  Future<bool?> _runLeavingSoonAction(
+    Future<bool> Function(PluginSyncService sync, String id) send,
+    LeavingSoonStatus Function(LeavingSoonStatus status) after,
+  ) async {
+    final item = _item;
+    final status = _leavingSoon;
+    if (item == null || status == null || _leavingSoonActionInFlight) {
+      return null;
+    }
+    _leavingSoonActionInFlight = true;
+    try {
+      final ok = await send(GetIt.instance<PluginSyncService>(), item.id);
+      if (ok && !_isDisposed) {
+        _leavingSoon = after(status);
+        notifyListeners();
+      }
+      return ok;
+    } finally {
+      _leavingSoonActionInFlight = false;
+    }
+  }
+
   /// Only used to resolve an IMDb-keyed id by searching for it.
   String? _seerrOnlyTitle;
   set seerrOnlyTitle(String? value) => _seerrOnlyTitle = value;
@@ -1533,6 +1602,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     // holds up library content that is already here.
     unawaited(forActions(_loadSeerrOverlay()));
     unawaited(forActions(_loadSiloIssueStatus()));
+    unawaited(forActions(_loadLeavingSoon()));
     if (type == 'Person') {
       futures.add(_loadFilmography());
       futures.add(forActions(_loadPersonAccounts()));

@@ -128,6 +128,7 @@ class SettingsPreviewController extends ChangeNotifier {
     'pref_display_rewatch_row': SettingsPreviewScene.home,
     'pref_display_since_you_watched_rows': SettingsPreviewScene.home,
     'seasonal_row_enabled': SettingsPreviewScene.home,
+    'leaving_soon_row_enabled': SettingsPreviewScene.home,
     'pref_hide_home_watch_progress': SettingsPreviewScene.home,
     'pref_hide_home_unwatched_count': SettingsPreviewScene.home,
     'pref_watched_indicator_behavior': SettingsPreviewScene.home,

@@ -1565,6 +1565,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen> {
           UserPreferences.imdbLowestRatedMoviesEnabled,
         HomeSectionType.rewatch => UserPreferences.displayRewatchRow,
         HomeSectionType.seasonal => UserPreferences.seasonalRowEnabled,
+        HomeSectionType.leavingSoon => UserPreferences.leavingSoonRowEnabled,
         HomeSectionType.sinceYouWatched1 =>
           UserPreferences.sinceYouWatched1Enabled,
         HomeSectionType.sinceYouWatched2 =>
@@ -3609,5 +3610,6 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.sinceYouWatched5 => l10n.sinceYouWatchedRowNumber(5),
       HomeSectionType.rewatch => 'Rewatch',
       HomeSectionType.seasonal => l10n.seasonalRow,
+      HomeSectionType.leavingSoon => l10n.leavingSoon,
       HomeSectionType.none => l10n.none,
     };

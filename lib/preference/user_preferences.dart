@@ -879,6 +879,7 @@ class UserPreferences extends ChangeNotifier {
     'seasonal_row_country',
     'seasonal_row_hidden_holidays',
     'seasonal_row_all_year',
+    'leaving_soon_row_enabled',
     'mediaBarEnabled',
     'mediaBarMode',
     'mediaBarContentType',
@@ -4704,6 +4705,11 @@ class UserPreferences extends ChangeNotifier {
 
   static final seasonalRowAllYear = Preference(
     key: 'seasonal_row_all_year',
+    defaultValue: false,
+  );
+
+  static final leavingSoonRowEnabled = Preference(
+    key: 'leaving_soon_row_enabled',
     defaultValue: false,
   );
 

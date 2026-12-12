@@ -312,6 +312,7 @@ void main() {
     'seasonalRowCountry',
     'seasonalRowEnabled',
     'seasonalRowHiddenHolidays',
+    'leavingSoonRowEnabled',
     'seasonalSurprise',
     'seerrBadgeStyle',
     'seerrBlockNsfw',
